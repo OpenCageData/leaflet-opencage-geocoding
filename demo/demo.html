@@ -15,14 +15,26 @@
     <meta charset="utf-8" />
     <link
       rel="stylesheet"
-      href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"
-    />
-    <link
-      rel="stylesheet"
       href="../dist/css/L.Control.OpenCageGeocoding.min.css"
     />
 
-    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <!--
+      The same page runs on both supported Leaflet versions:
+      demo.html loads Leaflet 1.9, demo.html?leaflet=2 loads Leaflet 2.0.
+      Leaflet 2's script-tag build is leaflet-global.js, which sets window.L.
+      The plugin must load after Leaflet, hence document.write here.
+    -->
+    <script>
+      const leaflet2 =
+        new URLSearchParams(location.search).get('leaflet') === '2';
+      const leafletUrl = leaflet2
+        ? 'https://unpkg.com/leaflet@2.0.0-beta.6/dist/'
+        : 'https://unpkg.com/leaflet@1.9.4/dist/';
+      document.write(
+        `<link rel="stylesheet" href="${leafletUrl}leaflet.css" />` +
+          `<script src="${leafletUrl}${leaflet2 ? 'leaflet-global.js' : 'leaflet.js'}"><\/script>`
+      );
+    </script>
     <script src="../dist/js/L.Control.OpenCageGeocoding.dev.js"></script>
     <!-- <script src="../dist/js/L.Control.OpenCageGeocoding.min.js"></script> -->
 
@@ -78,6 +90,13 @@
         color: #2c3e50;
       }
 
+      .switch {
+        color: white;
+        font-size: 12px;
+        font-weight: normal;
+        margin-left: 10px;
+      }
+
       .badge {
         display: inline-block;
         background: #27ae60;
@@ -92,7 +111,11 @@
 
   <body>
     <div class="header">
-      <h1>🌍 OpenCage Geocoding Control <span class="badge">v2.5</span></h1>
+      <h1>
+        🌍 OpenCage Geocoding Control <span class="badge">v2.6</span>
+        <span class="badge" id="leaflet-version"></span>
+        <a class="switch" id="leaflet-switch" href="?leaflet=2"></a>
+      </h1>
     </div>
 
     <div id="map"></div>
@@ -110,11 +133,21 @@
     </div>
 
     <script type="text/javascript">
-      // Initialize map
-      const map = L.map('map').setView([51.52255, -0.10249], 13);
+      // Show which Leaflet is running, and offer the other one
+      document.getElementById('leaflet-version').textContent =
+        'Leaflet ' + L.version;
+      const leafletSwitch = document.getElementById('leaflet-switch');
+      leafletSwitch.href = leaflet2 ? '?' : '?leaflet=2';
+      leafletSwitch.textContent = leaflet2
+        ? 'try Leaflet 1.9'
+        : 'try Leaflet 2.0';
+
+      // Constructors rather than the L.map() / L.tileLayer() / L.marker()
+      // factories, which Leaflet 2.0 removed: this works on both versions.
+      const map = new L.Map('map').setView([51.52255, -0.10249], 13);
 
       // Add tile layer with proper attribution
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      new L.TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution:
           '&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
@@ -168,7 +201,7 @@
                 .setPopupContent(popupContent(r.name))
                 .openPopup();
             } else {
-              marker = L.marker(r.center)
+              marker = new L.Marker(r.center)
                 .bindPopup(popupContent(r.name))
                 .addTo(map)
                 .openPopup();

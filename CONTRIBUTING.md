@@ -42,6 +42,12 @@ Run the test suite with:
 npm run test
 ```
 
+Each test runs twice: on Leaflet 2.0 (the `leaflet` dev dependency) and on
+Leaflet 1.9 (installed as `leaflet-v1`). Use only Leaflet APIs that exist in
+both: constructors such as `new L.LatLng()` rather than factories such as
+`L.latLng()`, and `classList` rather than `L.DomUtil.addClass()`. To run one
+version only: `npx vitest run --project "leaflet 1.9"`.
+
 For watch mode during development:
 
 ```bash
