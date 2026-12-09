@@ -1,4 +1,6 @@
-import L from 'leaflet';
+// A namespace import works with both Leaflet 1.9 and 2.0: 2.0 has no default
+// export. Only APIs that exist in both versions are used below.
+import * as L from 'leaflet';
 import { OpenCageGeocoder } from './geocoder.js';
 import '../css/L.Control.OpenCageGeocoding.css';
 
@@ -56,14 +58,14 @@ export class OpenCageGeocodingControl extends L.Control {
 
     // Combobox pattern: focus stays in the input, which tells screen readers
     // which result is highlighted via aria-activedescendant.
-    const listId = `${className}-results-${L.stamp(this)}`;
+    const listId = `${className}-results-${L.Util.stamp(this)}`;
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-controls', listId);
     input.setAttribute('autocomplete', 'off');
 
-    L.DomEvent.addListener(input, 'keydown', this._keydown, this);
+    L.DomEvent.on(input, 'keydown', this._keydown, this);
 
     // A status region. Its text is only filled in when the error is shown:
     // screen readers announce changes, not text that was always there.
@@ -84,11 +86,11 @@ export class OpenCageGeocodingControl extends L.Control {
     form.appendChild(this._errorElement);
     container.appendChild(this._alts);
 
-    L.DomEvent.addListener(form, 'submit', this._geocode, this);
+    L.DomEvent.on(form, 'submit', this._geocode, this);
 
     if (this.options.collapsed) {
       if (this.options.expand === 'click') {
-        L.DomEvent.addListener(
+        L.DomEvent.on(
           icon,
           'click',
           (e) => {
@@ -99,10 +101,10 @@ export class OpenCageGeocodingControl extends L.Control {
           this
         );
       } else {
-        L.DomEvent.addListener(icon, 'mouseover', this._expand, this);
-        L.DomEvent.addListener(icon, 'mouseout', this._collapse, this);
+        L.DomEvent.on(icon, 'mouseover', this._expand, this);
+        L.DomEvent.on(icon, 'mouseout', this._collapse, this);
         // keyboard users cannot hover; Enter/Space on the button opens it
-        L.DomEvent.addListener(icon, 'click', this._expand, this);
+        L.DomEvent.on(icon, 'click', this._expand, this);
         this._map.on('movestart', this._collapse, this);
       }
     } else {
@@ -118,8 +120,7 @@ export class OpenCageGeocodingControl extends L.Control {
    * Handle geocoding results
    */
   _geocodeResult(results) {
-    L.DomUtil.removeClass(
-      this._container,
+    this._container.classList.remove(
       'leaflet-control-opencage-geocoding-spinner'
     );
 
@@ -128,8 +129,7 @@ export class OpenCageGeocodingControl extends L.Control {
     } else if (results.length > 0) {
       this._alts.replaceChildren();
       this._results = results;
-      L.DomUtil.removeClass(
-        this._alts,
+      this._alts.classList.remove(
         'leaflet-control-opencage-geocoding-alternatives-minimized'
       );
       for (let i = 0; i < results.length; i++) {
@@ -138,8 +138,7 @@ export class OpenCageGeocodingControl extends L.Control {
       this._setListOpen(true);
     } else {
       this._errorElement.textContent = this.options.errorMessage;
-      L.DomUtil.addClass(
-        this._errorElement,
+      this._errorElement.classList.add(
         'leaflet-control-opencage-geocoding-error'
       );
     }
@@ -179,10 +178,7 @@ export class OpenCageGeocodingControl extends L.Control {
   _geocode(event) {
     L.DomEvent.preventDefault(event);
 
-    L.DomUtil.addClass(
-      this._container,
-      'leaflet-control-opencage-geocoding-spinner'
-    );
+    this._container.classList.add('leaflet-control-opencage-geocoding-spinner');
     this._clearResults();
     this.options.geocoder.geocode(this._input.value, this._geocodeResult, this);
 
@@ -230,8 +226,7 @@ export class OpenCageGeocodingControl extends L.Control {
    * Expand the control
    */
   _expand() {
-    L.DomUtil.addClass(
-      this._container,
+    this._container.classList.add(
       'leaflet-control-opencage-geocoding-expanded'
     );
     this._setExpanded(true);
@@ -247,13 +242,11 @@ export class OpenCageGeocodingControl extends L.Control {
       ''
     );
     this._setExpanded(false);
-    L.DomUtil.addClass(
-      this._alts,
+    this._alts.classList.add(
       'leaflet-control-opencage-geocoding-alternatives-minimized'
     );
     this._setListOpen(false);
-    L.DomUtil.removeClass(
-      this._errorElement,
+    this._errorElement.classList.remove(
       'leaflet-control-opencage-geocoding-error'
     );
     this._errorElement.textContent = '';
@@ -272,14 +265,12 @@ export class OpenCageGeocodingControl extends L.Control {
    * Clear results display
    */
   _clearResults() {
-    L.DomUtil.addClass(
-      this._alts,
+    this._alts.classList.add(
       'leaflet-control-opencage-geocoding-alternatives-minimized'
     );
     this._selection = null;
     this._setListOpen(false);
-    L.DomUtil.removeClass(
-      this._errorElement,
+    this._errorElement.classList.remove(
       'leaflet-control-opencage-geocoding-error'
     );
     this._errorElement.textContent = '';
@@ -329,7 +320,7 @@ export class OpenCageGeocodingControl extends L.Control {
     a.appendChild(document.createTextNode(result.name));
     li.appendChild(a);
 
-    L.DomEvent.addListener(
+    L.DomEvent.on(
       li,
       'click',
       () => {
@@ -347,8 +338,7 @@ export class OpenCageGeocodingControl extends L.Control {
   _keydown(e) {
     const select = (dir) => {
       if (this._selection) {
-        L.DomUtil.removeClass(
-          this._selection.firstChild,
+        this._selection.firstChild.classList.remove(
           'leaflet-control-opencage-geocoding-selected'
         );
         this._selection.setAttribute('aria-selected', 'false');
@@ -361,8 +351,7 @@ export class OpenCageGeocodingControl extends L.Control {
       }
 
       if (this._selection) {
-        L.DomUtil.addClass(
-          this._selection.firstChild,
+        this._selection.firstChild.classList.add(
           'leaflet-control-opencage-geocoding-selected'
         );
         this._selection.setAttribute('aria-selected', 'true');
@@ -419,7 +408,10 @@ OpenCageGeocodingControl.geocoder = (options) => {
   return new OpenCageGeocoder(options);
 };
 
-// Attach to L.Control for global usage
+// Attach to L.Control for global usage, also when imported as a module.
+// L.Control is Leaflet's own Control class in 1.9 and 2.0, so it accepts
+// these static properties in both; the Leaflet namespace itself is not
+// written to.
 Object.assign(L.Control, {
   OpenCageGeocoding: OpenCageGeocodingControl,
   openCageGeocoding: openCageGeocoding,

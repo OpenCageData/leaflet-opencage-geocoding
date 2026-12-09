@@ -1,6 +1,6 @@
 {
   "name": "@opencage/leaflet-opencage-geocoding",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "type": "module",
   "description": "Leaflet plugin for geocoding via the OpenCage Geocoder API",
   "repository": {
@@ -41,8 +41,8 @@
   "files": [
     "dist"
   ],
-  "dependencies": {
-    "leaflet": "^1.9"
+  "peerDependencies": {
+    "leaflet": "^1.9.0 || ^2.0.0-beta.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0",
@@ -51,6 +51,8 @@
     "eslint": "10.16.0",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
+    "leaflet": "2.0.0-beta.6",
+    "leaflet-v1": "npm:leaflet@1.9.4",
     "prettier": "3.10.1",
     "vite": "8.4.2",
     "vitest": "5.1.2"
