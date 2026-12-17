@@ -1,16 +1,34 @@
-import L from 'leaflet';
+// A namespace import works with both Leaflet 1.9 and 2.0: 2.0 has no default
+// export, and no L.latLng() / L.latLngBounds() factories, so the classes are
+// constructed directly.
+import * as L from 'leaflet';
 
-// A finite number, or a string holding one: what L.latLng handles correctly.
-// L.latLng itself is not a safe validator: it returns null for null, and
-// turns '' or true into 0 or 1 instead of rejecting them.
+// A finite number, or a string holding one. LatLng itself is not a safe
+// validator: it turns '' or true into 0 or 1 instead of rejecting them.
 const isCoordinate = (v) =>
   (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) &&
   Number.isFinite(Number(v));
 
-const toLatLng = (point) =>
-  point && isCoordinate(point.lat) && isCoordinate(point.lng)
-    ? L.latLng(point.lat, point.lng)
-    : null;
+const toLatLng = (lat, lng) =>
+  isCoordinate(lat) && isCoordinate(lng) ? new L.LatLng(lat, lng) : null;
+
+// The location shapes Leaflet 1.x's L.latLng() accepted: an L.LatLng,
+// [lat, lng] or [lat, lng, alt], {lat, lng} or {lat, lon}. Returns null for
+// anything else.
+const parseLocation = (location) => {
+  if (Array.isArray(location)) {
+    return location.length === 2 || location.length === 3
+      ? toLatLng(location[0], location[1])
+      : null;
+  }
+  if (location && typeof location === 'object') {
+    return toLatLng(location.lat, location.lng ?? location.lon);
+  }
+  return null;
+};
+
+const pointToLatLng = (point) =>
+  point ? toLatLng(point.lat, point.lng) : null;
 
 /**
  * Geocoder class for OpenCage API interactions
@@ -53,14 +71,14 @@ export class OpenCageGeocoder {
    * Use `reverseQueryParams` to add parameters here. `limit` is omitted
    * because the API returns at most one reverse geocoding result.
    *
-   * @param {L.LatLng|Array|Object} location - Anything L.latLng() accepts:
-   *   an L.LatLng, [lat, lng] or {lat, lng}
+   * @param {L.LatLng|Array|Object} location - an L.LatLng, [lat, lng] or
+   *   {lat, lng}
    * @param {number} scale - Ignored
    * @param {Function} callback - Callback function to handle results
    * @param {Object} context - Context object
    */
   reverse(location, scale, callback, context) {
-    const latLng = L.latLng(location);
+    const latLng = parseLocation(location);
 
     if (!latLng) {
       throw new TypeError(
@@ -113,7 +131,7 @@ export class OpenCageGeocoder {
     const results = [];
 
     for (const apiResult of apiResults) {
-      const center = toLatLng(apiResult?.geometry);
+      const center = pointToLatLng(apiResult?.geometry);
       if (!center) {
         continue;
       }
@@ -121,10 +139,10 @@ export class OpenCageGeocoder {
       const result = { name: apiResult.formatted, center };
 
       // Malformed bounds are dropped; the result itself is still usable.
-      const southWest = toLatLng(apiResult.bounds?.southwest);
-      const northEast = toLatLng(apiResult.bounds?.northeast);
+      const southWest = pointToLatLng(apiResult.bounds?.southwest);
+      const northEast = pointToLatLng(apiResult.bounds?.northeast);
       if (southWest && northEast) {
-        result.bounds = L.latLngBounds(southWest, northEast);
+        result.bounds = new L.LatLngBounds(southWest, northEast);
       }
 
       if (this.options.resultExtension) {

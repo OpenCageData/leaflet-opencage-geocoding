@@ -98,7 +98,6 @@ describe('OpenCageGeocodingControl', () => {
   });
 
   describe('toggle button', () => {
-    const mockedCreateElement = document.createElement;
     // Enter or Space on a <button> fires a click with detail 0
     const activate = (el) =>
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
@@ -108,13 +107,7 @@ describe('OpenCageGeocodingControl', () => {
       return c;
     };
 
-    beforeEach(() => {
-      // real DOM, so focus and events behave as in a browser
-      document.createElement = Document.prototype.createElement;
-    });
-
     afterEach(() => {
-      document.createElement = mockedCreateElement;
       document.body.replaceChildren();
     });
 
@@ -155,17 +148,14 @@ describe('OpenCageGeocodingControl', () => {
   });
 
   describe('combobox semantics', () => {
-    const mockedCreateElement = document.createElement;
     let c;
 
     beforeEach(() => {
-      document.createElement = Document.prototype.createElement;
       c = new OpenCageGeocodingControl({ key: 'k' });
       document.body.appendChild(c.onAdd(mockMap));
     });
 
     afterEach(() => {
-      document.createElement = mockedCreateElement;
       document.body.replaceChildren();
     });
 
@@ -192,8 +182,7 @@ describe('OpenCageGeocodingControl', () => {
 
   describe('_geocodeResult', () => {
     it('should replace the previous result list', () => {
-      // setup.js mocks document.createElement; use real jsdom elements
-      const el = (tag) => Document.prototype.createElement.call(document, tag);
+      const el = (tag) => document.createElement(tag);
       control.onAdd(mockMap);
       control._alts = el('ul');
       control._createAlt = (r) =>
@@ -221,8 +210,7 @@ describe('OpenCageGeocodingControl', () => {
 
     beforeEach(() => {
       control.onAdd(mockMap);
-      // real jsdom <ul>; setup.js mocks document.createElement
-      control._alts = Document.prototype.createElement.call(document, 'ul');
+      control._alts = document.createElement('ul');
       control._alts.innerHTML =
         '<li><a data-result-index="0"></a></li><li><a data-result-index="1"></a></li>';
       control._results = ['first', 'second'];

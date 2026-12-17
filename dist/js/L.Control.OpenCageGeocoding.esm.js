@@ -8,10 +8,16 @@
  * Demo: https://opencagedata.com
  * Source: git@github.com:opencagedata/leaflet-opencage-geocoding.git
  */
-import L from "leaflet";
+import * as L from "leaflet";
 // src/js/geocoder.js
 var isCoordinate = (v) => (typeof v === "number" || typeof v === "string" && v.trim() !== "") && Number.isFinite(Number(v));
-var toLatLng = (point) => point && isCoordinate(point.lat) && isCoordinate(point.lng) ? L.latLng(point.lat, point.lng) : null;
+var toLatLng = (lat, lng) => isCoordinate(lat) && isCoordinate(lng) ? new L.LatLng(lat, lng) : null;
+var parseLocation = (location) => {
+	if (Array.isArray(location)) return location.length === 2 || location.length === 3 ? toLatLng(location[0], location[1]) : null;
+	if (location && typeof location === "object") return toLatLng(location.lat, location.lng ?? location.lon);
+	return null;
+};
+var pointToLatLng = (point) => point ? toLatLng(point.lat, point.lng) : null;
 /**
 * Geocoder class for OpenCage API interactions
 */
@@ -49,14 +55,14 @@ var OpenCageGeocoder = class {
 	* Use `reverseQueryParams` to add parameters here. `limit` is omitted
 	* because the API returns at most one reverse geocoding result.
 	*
-	* @param {L.LatLng|Array|Object} location - Anything L.latLng() accepts:
-	*   an L.LatLng, [lat, lng] or {lat, lng}
+	* @param {L.LatLng|Array|Object} location - an L.LatLng, [lat, lng] or
+	*   {lat, lng}
 	* @param {number} scale - Ignored
 	* @param {Function} callback - Callback function to handle results
 	* @param {Object} context - Context object
 	*/
 	reverse(location, scale, callback, context) {
-		const latLng = L.latLng(location);
+		const latLng = parseLocation(location);
 		if (!latLng) throw new TypeError(`Invalid location for reverse geocoding: ${JSON.stringify(location)}. Expected an L.LatLng, [lat, lng] or {lat, lng}`);
 		const params = {
 			q: `${latLng.lat},${latLng.lng}`,
@@ -95,15 +101,15 @@ var OpenCageGeocoder = class {
 		const apiResults = Array.isArray(data?.results) ? data.results : [];
 		const results = [];
 		for (const apiResult of apiResults) {
-			const center = toLatLng(apiResult?.geometry);
+			const center = pointToLatLng(apiResult?.geometry);
 			if (!center) continue;
 			const result = {
 				name: apiResult.formatted,
 				center
 			};
-			const southWest = toLatLng(apiResult.bounds?.southwest);
-			const northEast = toLatLng(apiResult.bounds?.northeast);
-			if (southWest && northEast) result.bounds = L.latLngBounds(southWest, northEast);
+			const southWest = pointToLatLng(apiResult.bounds?.southwest);
+			const northEast = pointToLatLng(apiResult.bounds?.northeast);
+			if (southWest && northEast) result.bounds = new L.LatLngBounds(southWest, northEast);
 			if (this.options.resultExtension) this._addResultExtensions(result, apiResult);
 			results.push(result);
 		}
@@ -198,13 +204,13 @@ var OpenCageGeocodingControl = class extends L.Control {
 		this._input = input;
 		input.type = "text";
 		input.placeholder = this.options.placeholder;
-		const listId = `${className}-results-${L.stamp(this)}`;
+		const listId = `${className}-results-${L.Util.stamp(this)}`;
 		input.setAttribute("role", "combobox");
 		input.setAttribute("aria-autocomplete", "list");
 		input.setAttribute("aria-expanded", "false");
 		input.setAttribute("aria-controls", listId);
 		input.setAttribute("autocomplete", "off");
-		L.DomEvent.addListener(input, "keydown", this._keydown, this);
+		L.DomEvent.on(input, "keydown", this._keydown, this);
 		this._errorElement = document.createElement("div");
 		this._errorElement.className = className + "-form-no-error";
 		this._errorElement.setAttribute("role", "status");
@@ -215,15 +221,15 @@ var OpenCageGeocodingControl = class extends L.Control {
 		form.appendChild(input);
 		form.appendChild(this._errorElement);
 		container.appendChild(this._alts);
-		L.DomEvent.addListener(form, "submit", this._geocode, this);
+		L.DomEvent.on(form, "submit", this._geocode, this);
 		if (this.options.collapsed) {
-			if (this.options.expand === "click") L.DomEvent.addListener(icon, "click", (e) => {
+			if (this.options.expand === "click") L.DomEvent.on(icon, "click", (e) => {
 				if (e.button === 0 && e.detail !== 2) this._toggle();
 			}, this);
 			else {
-				L.DomEvent.addListener(icon, "mouseover", this._expand, this);
-				L.DomEvent.addListener(icon, "mouseout", this._collapse, this);
-				L.DomEvent.addListener(icon, "click", this._expand, this);
+				L.DomEvent.on(icon, "mouseover", this._expand, this);
+				L.DomEvent.on(icon, "mouseout", this._collapse, this);
+				L.DomEvent.on(icon, "click", this._expand, this);
 				this._map.on("movestart", this._collapse, this);
 			}
 		} else this._expand();
@@ -234,17 +240,17 @@ var OpenCageGeocodingControl = class extends L.Control {
 	* Handle geocoding results
 	*/
 	_geocodeResult(results) {
-		L.DomUtil.removeClass(this._container, "leaflet-control-opencage-geocoding-spinner");
+		this._container.classList.remove("leaflet-control-opencage-geocoding-spinner");
 		if (results.length === 1) this._geocodeResultSelected(results[0]);
 		else if (results.length > 0) {
 			this._alts.replaceChildren();
 			this._results = results;
-			L.DomUtil.removeClass(this._alts, "leaflet-control-opencage-geocoding-alternatives-minimized");
+			this._alts.classList.remove("leaflet-control-opencage-geocoding-alternatives-minimized");
 			for (let i = 0; i < results.length; i++) this._alts.appendChild(this._createAlt(results[i], i));
 			this._setListOpen(true);
 		} else {
 			this._errorElement.textContent = this.options.errorMessage;
-			L.DomUtil.addClass(this._errorElement, "leaflet-control-opencage-geocoding-error");
+			this._errorElement.classList.add("leaflet-control-opencage-geocoding-error");
 		}
 	}
 	/**
@@ -264,7 +270,7 @@ var OpenCageGeocodingControl = class extends L.Control {
 	*/
 	_geocode(event) {
 		L.DomEvent.preventDefault(event);
-		L.DomUtil.addClass(this._container, "leaflet-control-opencage-geocoding-spinner");
+		this._container.classList.add("leaflet-control-opencage-geocoding-spinner");
 		this._clearResults();
 		this.options.geocoder.geocode(this._input.value, this._geocodeResult, this);
 		return false;
@@ -289,7 +295,7 @@ var OpenCageGeocodingControl = class extends L.Control {
 	* Expand the control
 	*/
 	_expand() {
-		L.DomUtil.addClass(this._container, "leaflet-control-opencage-geocoding-expanded");
+		this._container.classList.add("leaflet-control-opencage-geocoding-expanded");
 		this._setExpanded(true);
 		this._input.select();
 	}
@@ -299,9 +305,9 @@ var OpenCageGeocodingControl = class extends L.Control {
 	_collapse() {
 		this._container.className = this._container.className.replace(" leaflet-control-opencage-geocoding-expanded", "");
 		this._setExpanded(false);
-		L.DomUtil.addClass(this._alts, "leaflet-control-opencage-geocoding-alternatives-minimized");
+		this._alts.classList.add("leaflet-control-opencage-geocoding-alternatives-minimized");
 		this._setListOpen(false);
-		L.DomUtil.removeClass(this._errorElement, "leaflet-control-opencage-geocoding-error");
+		this._errorElement.classList.remove("leaflet-control-opencage-geocoding-error");
 		this._errorElement.textContent = "";
 	}
 	/**
@@ -314,10 +320,10 @@ var OpenCageGeocodingControl = class extends L.Control {
 	* Clear results display
 	*/
 	_clearResults() {
-		L.DomUtil.addClass(this._alts, "leaflet-control-opencage-geocoding-alternatives-minimized");
+		this._alts.classList.add("leaflet-control-opencage-geocoding-alternatives-minimized");
 		this._selection = null;
 		this._setListOpen(false);
-		L.DomUtil.removeClass(this._errorElement, "leaflet-control-opencage-geocoding-error");
+		this._errorElement.classList.remove("leaflet-control-opencage-geocoding-error");
 		this._errorElement.textContent = "";
 	}
 	/**
@@ -351,7 +357,7 @@ var OpenCageGeocodingControl = class extends L.Control {
 		} catch {}
 		a.appendChild(document.createTextNode(result.name));
 		li.appendChild(a);
-		L.DomEvent.addListener(li, "click", () => {
+		L.DomEvent.on(li, "click", () => {
 			this._geocodeResultSelected(result);
 		}, this);
 		return li;
@@ -362,13 +368,13 @@ var OpenCageGeocodingControl = class extends L.Control {
 	_keydown(e) {
 		const select = (dir) => {
 			if (this._selection) {
-				L.DomUtil.removeClass(this._selection.firstChild, "leaflet-control-opencage-geocoding-selected");
+				this._selection.firstChild.classList.remove("leaflet-control-opencage-geocoding-selected");
 				this._selection.setAttribute("aria-selected", "false");
 				this._selection = this._selection[dir > 0 ? "nextSibling" : "previousSibling"];
 			}
 			if (!this._selection) this._selection = this._alts[dir > 0 ? "firstChild" : "lastChild"];
 			if (this._selection) {
-				L.DomUtil.addClass(this._selection.firstChild, "leaflet-control-opencage-geocoding-selected");
+				this._selection.firstChild.classList.add("leaflet-control-opencage-geocoding-selected");
 				this._selection.setAttribute("aria-selected", "true");
 				this._input.setAttribute("aria-activedescendant", this._selection.id);
 			}

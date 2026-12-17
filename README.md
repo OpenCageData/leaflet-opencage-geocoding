@@ -8,11 +8,9 @@ Note: if you want location autosuggest then what you want is [OpenCage's geosear
 
 ## Dependencies
 
-Leaflet version 1.9.x
+Leaflet version 1.9.x or 2.0 (from version 2.6 of this plugin; tested against 2.0.0-beta.6). The same package and the same files work with both: see [Leaflet 2](#leaflet-2).
 
 Browsers: Chrome/Edge 111+, Firefox 114+, Safari 16.4+ (the default build target of [Vite](https://vite.dev/config/build-options.html#build-target), which builds this plugin). Internet Explorer is not supported.
-
-For Leaflet version 2: check the [release branch v3.x](https://github.com/OpenCageData/leaflet-opencage-geocoding/tree/release/v3.0.0)
 
 ## Breaking changes
 
@@ -71,17 +69,57 @@ Load the plugin's CSS and JavaScript files:
 Add the plugin's control to an `L.Map` instance:
 
 ```javascript
-var map = L.map('map').setView([51.52255, -0.10249], 13);
+var map = new L.Map('map').setView([51.52255, -0.10249], 13);
 var options = {
   key: 'your-api-key-here',
   limit: 10,
 };
 var control = L.Control.openCageGeocoding(options).addTo(map);
-L.tileLayer('http://tile.osm.org/{z}/{x}/{y}.png', {
+new L.TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution:
-    '&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors',
+    '&copy; <a href="https://osm.org/copyright">OpenStreetMap</a> contributors',
 }).addTo(map);
 ```
+
+The examples in this README use constructors such as `new L.Map()` rather than
+factories such as `L.map()`, so they run on both Leaflet 1.9 and 2.0.
+
+## Leaflet 2
+
+Leaflet 2.0 removed the `L.map()`-style factory functions and only sets the
+global `L` in its `leaflet-global.js` build. The plugin works the same way on
+both versions; only how you load Leaflet changes.
+
+With script tags, load `leaflet-global.js` before the plugin:
+
+```html
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@2.0.0-beta.6/dist/leaflet.css"
+/>
+<script src="https://unpkg.com/leaflet@2.0.0-beta.6/dist/leaflet-global.js"></script>
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@opencage/leaflet-opencage-geocoding@2.6.0/dist/css/L.Control.OpenCageGeocoding.min.css"
+/>
+<script src="https://cdn.jsdelivr.net/npm/@opencage/leaflet-opencage-geocoding@2.6.0/dist/js/L.Control.OpenCageGeocoding.min.js"></script>
+```
+
+`L.Control.OpenCageGeocoding` and `L.Control.openCageGeocoding()` are then
+available as with Leaflet 1.9.
+
+With a bundler, import the classes:
+
+```javascript
+import { Map, TileLayer } from 'leaflet';
+import { OpenCageGeocodingControl } from '@opencage/leaflet-opencage-geocoding';
+import '@opencage/leaflet-opencage-geocoding/dist/css/L.Control.OpenCageGeocoding.min.css';
+
+const map = new Map('map').setView([51.52255, -0.10249], 13);
+new OpenCageGeocodingControl({ key: 'your-api-key-here' }).addTo(map);
+```
+
+Leaflet 2 has no CommonJS build, so `require()` only works with Leaflet 1.9.
 
 ## Customizing
 
@@ -99,7 +137,7 @@ control.markGeocode = function (result) {
   if (!bounds) {
     return;
   }
-  L.polygon([
+  new L.Polygon([
     bounds.getSouthEast(),
     bounds.getNorthEast(),
     bounds.getNorthWest(),
@@ -158,14 +196,15 @@ map.on('click', function (e) {
   // the second argument (scale) is ignored
   geocoder.reverse(e.latlng, map.getZoom(), function (results) {
     if (results[0]) {
-      L.marker(results[0].center).addTo(map);
+      new L.Marker(results[0].center).addTo(map);
     }
   });
 });
 ```
 
-`reverse()` accepts anything `L.latLng()` does: `L.LatLng` object, `[lat, lng]`
-array or `{lat, lng}`. It throws a `TypeError` for anything else.
+`reverse()` accepts an `L.LatLng` object, a `[lat, lng]` array or `{lat, lng}`
+(the shapes Leaflet 1.x's `L.latLng()` accepts). It throws a `TypeError` for
+anything else.
 
 ## Contributing
 

@@ -1,5 +1,10 @@
 - unreleased
   - Support leaflet 1.9.x (released September 2022), not older versions
+  - Feature: support Leaflet 2.0 (tested against 2.0.0-beta.6) alongside 1.9, with the same package and files
+  - `leaflet` is now a peer dependency (`^1.9.0 || ^2.0.0-beta.1`) instead of a dependency, so only the application's own Leaflet is used
+  - Fix: `reverse()` rejects non-numeric coordinates such as `''` or `true` with a `TypeError`, as search results already did
+  - Demo page: `demo.html?leaflet=2` runs it on Leaflet 2.0
+  - Test suite: run every test on both Leaflet 1.9 and 2.0, against the real Leaflet instead of mocks
   - Remove support for Internet Explorer 11
   - Fix: stricter validation of returned data structure
   - Accessibility: convert the trigger button to an actual HTML button

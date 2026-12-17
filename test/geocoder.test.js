@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import L from 'leaflet';
+import * as L from 'leaflet';
 import { OpenCageGeocoder } from '../src/js/geocoder.js';
 
 describe('OpenCageGeocoder', () => {
@@ -184,7 +184,7 @@ describe('OpenCageGeocoder', () => {
     const paramsOfLastRequest = () => mockMakeRequest.mock.calls.at(-1)[1];
 
     it.each([
-      ['an L.LatLng', L.latLng(51.5, -0.12)],
+      ['an L.LatLng', new L.LatLng(51.5, -0.12)],
       ['a {lat, lng} object', { lat: 51.5, lng: -0.12 }],
       ['a [lat, lng] array', [51.5, -0.12]],
     ])('should send a "lat,lng" query for %s', (_label, location) => {
