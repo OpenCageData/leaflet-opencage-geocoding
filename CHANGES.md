@@ -1,4 +1,6 @@
 - unreleased
+
+- version 2.6.0 - 2026-12-17
   - Support leaflet 1.9.x (released September 2022), not older versions
   - Feature: support Leaflet 2.0 (tested against 2.0.0-beta.6) alongside 1.9, with the same package and files
   - `leaflet` is now a peer dependency (`^1.9.0 || ^2.0.0-beta.1`) instead of a dependency, so only the application's own Leaflet is used

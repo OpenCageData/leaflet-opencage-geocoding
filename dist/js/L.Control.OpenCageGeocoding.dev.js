@@ -1,5 +1,5 @@
 /**
- * OpenCage Data Geocoding Control v2.5.0
+ * OpenCage Data Geocoding Control v2.6.0
  * Copyright (c) 2020-2026, OpenCage GmbH
  * support@opencagedata.com
  * https://opencagedata.com
